@@ -1,0 +1,211 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LIHZA - Library Management System</title>
+
+    <link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="logo">
+            <h2>LIHZA</h2>
+            <p>Library Management</p>
+        </div>
+
+        <nav>
+            <a href="#dashboard" class="active">Dashboard</a>
+            <a href="#books">Data Buku</a>
+            <a href="#borrowing">Peminjaman</a>
+            <a href="#history">Riwayat Transaksi</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>LIHZA System v1.0</p>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- HEADER -->
+        <header class="header">
+            <div>
+                <h1>Library Dashboard</h1>
+                <p>Selamat datang di sistem perpustakaan LIHZA.</p>
+            </div>
+
+            <div class="admin-profile">
+                Administrator
+            </div>
+        </header>
+
+        <!-- DASHBOARD -->
+        <section id="dashboard">
+            <div class="section-heading">
+                <h2>Dashboard</h2>
+                <p>Ringkasan informasi perpustakaan.</p>
+            </div>
+
+            <div class="stats-container">
+                <div class="stat-card">
+                    <h3>Total Buku</h3>
+                    <p id="totalBooks">0</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Buku Tersedia</h3>
+                    <p id="availableBooks">0</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Sedang Dipinjam</h3>
+                    <p id="borrowedBooks">0</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Total Transaksi</h3>
+                    <p id="totalTransactions">0</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- DATA BUKU -->
+        <section id="books">
+            <div class="section-heading">
+                <h2>Data Buku</h2>
+                <p>Daftar koleksi buku perpustakaan.</p>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Judul Buku</th>
+                            <th>Kategori</th>
+                            <th>Stok</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="bookTable"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- PEMINJAMAN -->
+        <section id="borrowing">
+            <div class="section-heading">
+                <h2>Formulir Peminjaman</h2>
+                <p>Masukkan data untuk melakukan peminjaman buku.</p>
+            </div>
+
+            <form id="borrowForm">
+
+                <div class="form-group">
+                    <label for="memberName">Nama Anggota</label>
+                    <input
+                        type="text"
+                        id="memberName"
+                        placeholder="Masukkan nama anggota"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="bookSelect">Pilih Buku</label>
+                    <select id="bookSelect" required>
+                        <option value="">-- Pilih Buku --</option>
+                    </select>
+                </div>
+
+                <!-- VALIDASI BOOLEAN -->
+                <div class="boolean-section">
+                    <h3>Validasi Logika Boolean</h3>
+
+                    <p>
+                        Sistem memeriksa empat kondisi
+                        sebelum menyetujui peminjaman.
+                    </p>
+
+                    <div class="condition-grid">
+
+                        <label class="condition-item">
+                            <input type="checkbox" id="registered">
+                            <span>Anggota terdaftar (P)</span>
+                        </label>
+
+                        <label class="condition-item">
+                            <input type="checkbox" id="active">
+                            <span>Anggota aktif (Q)</span>
+                        </label>
+
+                        <div class="condition-item">
+                            <span id="bookAvailability">
+                                Buku tersedia (R): Pilih buku
+                            </span>
+                        </div>
+
+                        <label class="condition-item">
+                            <input type="checkbox" id="noOverdue">
+                            <span>Tidak memiliki keterlambatan (S)</span>
+                        </label>
+
+                    </div>
+
+                    <div class="formula">
+                        K = P ∧ Q ∧ R ∧ S
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    Proses Peminjaman
+                </button>
+
+            </form>
+
+            <div id="resultMessage"></div>
+        </section>
+
+        <!-- RIWAYAT TRANSAKSI -->
+        <section id="history">
+            <div class="section-heading">
+                <h2>Riwayat Transaksi</h2>
+                <p>Informasi peminjaman dan pengembalian buku.</p>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Nama Anggota</th>
+                            <th>Judul Buku</th>
+                            <th>Tanggal</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="transactionTable"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="footer">
+            <p>© 2026 LIHZA - Library Management System</p>
+            <p>Implementasi Logika Boolean</p>
+        </footer>
+
+    </main>
+
+    <script src="Script.js"></script>
+</body>
+</html>
