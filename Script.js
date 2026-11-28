@@ -1,17 +1,9 @@
-
-/* =========================================
-   LIHZA - LIBRARY MANAGEMENT SYSTEM
-========================================= */
+/* LIHZA - LIBRARY MANAGEMENT SYSTEM */
 
 
-/* =========================================
-   1. DATA DAN LOCAL STORAGE
-========================================= */
+/*1. DATA DAN LOCAL STORAGE*/
 
-// Mengambil data buku dari LocalStorage
-let books = JSON.parse(
-    localStorage.getItem("lihzaBooks")
-) || [
+const DEFAULT_BOOKS = [
     {
         id: 1,
         title: "Dasar-Dasar Pemrograman",
@@ -46,18 +38,29 @@ let books = JSON.parse(
         category: "Teknologi",
         totalStock: 2,
         stock: 2
+    },
+    {
+        id: 6,
+        title: "Logika Informatika",
+        category: "Pendidikan",
+        totalStock: 1,
+        stock: 1
     }
 ];
 
-// Mengambil riwayat transaksi
+let books = JSON.parse(
+    localStorage.getItem("lihzaBooks")
+) || structuredClone(DEFAULT_BOOKS);
+
 let transactions = JSON.parse(
     localStorage.getItem("lihzaTransactions")
 ) || [];
 
 
-/* =========================================
-   2. MENGAMBIL ELEMEN HTML
-========================================= */
+/*2. MENGAMBIL ELEMEN HTML*/
+
+const navLinks = document.querySelectorAll(".sidebar nav a");
+const resetBtn = document.getElementById("resetBtn");
 
 const totalBooks = document.getElementById("totalBooks");
 const availableBooks = document.getElementById("availableBooks");
@@ -71,20 +74,18 @@ const borrowForm = document.getElementById("borrowForm");
 const memberName = document.getElementById("memberName");
 const bookSelect = document.getElementById("bookSelect");
 
-const registered = document.getElementById("registered");
 const active = document.getElementById("active");
 const noOverdue = document.getElementById("noOverdue");
+const librarianPermit = document.getElementById("librarianPermit");
 
+const nameAvailability = document.getElementById("nameAvailability");
 const bookAvailability = document.getElementById("bookAvailability");
 const resultMessage = document.getElementById("resultMessage");
 
 
-/* =========================================
-   3. MENYIMPAN DATA
-========================================= */
+/*3. MENYIMPAN & MERESET DATA*/
 
 function saveData() {
-
     localStorage.setItem(
         "lihzaBooks",
         JSON.stringify(books)
@@ -96,29 +97,51 @@ function saveData() {
     );
 }
 
+resetBtn.addEventListener("click", function() {
+    if (!confirm("Reset semua stok buku dan riwayat transaksi ke kondisi awal?")) {
+        return;
+    }
 
-/* =========================================
-   4. DASHBOARD STATISTIK
-========================================= */
+    localStorage.removeItem("lihzaBooks");
+    localStorage.removeItem("lihzaTransactions");
+
+    books = structuredClone(DEFAULT_BOOKS);
+    transactions = [];
+
+    borrowForm.reset();
+    resultMessage.className = "";
+    resultMessage.innerHTML = "";
+
+    updateDisplay();
+    updateNameAvailability();
+});
+
+
+/*4. NAVIGASI SIDEBAR*/
+
+navLinks.forEach(link => {
+    link.addEventListener("click", function() {
+        navLinks.forEach(item => item.classList.remove("active"));
+        this.classList.add("active");
+    });
+});
+
+
+/*5. DASHBOARD STATISTIK*/
 
 function renderDashboard() {
-
-    // Menghitung total koleksi buku
     const total = books.reduce(
         (sum, book) => sum + book.totalStock,
         0
     );
 
-    // Menghitung stok yang tersedia
     const available = books.reduce(
         (sum, book) => sum + book.stock,
         0
     );
 
-    // Menghitung buku yang sedang dipinjam
     const borrowed = total - available;
 
-    // Menampilkan statistik
     totalBooks.textContent = total;
     availableBooks.textContent = available;
     borrowedBooks.textContent = borrowed;
@@ -126,28 +149,17 @@ function renderDashboard() {
 }
 
 
-/* =========================================
-   5. MENAMPILKAN DATA BUKU
-========================================= */
+/*6. MENAMPILKAN DATA BUKU*/
 
 function renderBooks() {
-
     bookTable.replaceChildren();
 
     books.forEach((book, index) => {
-
         const row = document.createElement("tr");
 
-        // Menentukan status buku
-        const status = book.stock > 0
-            ? "Tersedia"
-            : "Habis";
+        const status = book.stock > 0 ? "Tersedia" : "Habis";
+        const statusClass = book.stock > 0 ? "status-available" : "status-empty";
 
-        const statusClass = book.stock > 0
-            ? "status-available"
-            : "status-empty";
-
-        // Membuat kolom data buku
         const values = [
             index + 1,
             book.title,
@@ -156,15 +168,11 @@ function renderBooks() {
         ];
 
         values.forEach(value => {
-
             const cell = document.createElement("td");
-
             cell.textContent = value;
-
             row.appendChild(cell);
         });
 
-        // Membuat kolom status
         const statusCell = document.createElement("td");
         const badge = document.createElement("span");
 
@@ -179,41 +187,25 @@ function renderBooks() {
 }
 
 
-/* =========================================
-   6. PILIHAN BUKU PEMINJAMAN
-========================================= */
+/*7. PILIHAN BUKU PEMINJAMAN*/
 
 function renderBookOptions() {
-
     const previousValue = bookSelect.value;
-
     bookSelect.replaceChildren();
 
-    // Membuat pilihan default
     const defaultOption = document.createElement("option");
-
     defaultOption.value = "";
     defaultOption.textContent = "-- Pilih Buku --";
-
     bookSelect.appendChild(defaultOption);
 
-    // Memasukkan seluruh data buku
     books.forEach(book => {
-
         const option = document.createElement("option");
-
         option.value = book.id;
-
-        option.textContent =
-            `${book.title} (Stok: ${book.stock})`;
-
+        option.textContent = `${book.title} (Stok: ${book.stock})`;
         bookSelect.appendChild(option);
     });
 
-    // Mempertahankan pilihan sebelumnya
-    if (
-        books.some(book => book.id === Number(previousValue))
-    ) {
+    if (books.some(book => book.id === Number(previousValue))) {
         bookSelect.value = previousValue;
     }
 
@@ -221,140 +213,113 @@ function renderBookOptions() {
 }
 
 
-/* =========================================
-   7. VALIDASI KETERSEDIAAN BUKU (R)
-========================================= */
+/*8. VALIDASI OTOMATIS P (NAMA) & R (BUKU)*/
+
+function updateNameAvailability() {
+    const P = memberName.value.trim().length > 0;
+
+    if (P) {
+        nameAvailability.textContent = "Nama peminjam (P): True (1)";
+        nameAvailability.className = "ready";
+    } else {
+        nameAvailability.textContent = "Nama peminjam (P): False (0)";
+        nameAvailability.className = "unavailable";
+    }
+}
 
 function updateBookAvailability() {
-
     const selectedBook = books.find(
         book => book.id === Number(bookSelect.value)
     );
 
-    // Jika belum memilih buku
     if (!selectedBook) {
-
-        bookAvailability.textContent =
-            "Buku tersedia (R): Pilih buku";
-
+        bookAvailability.textContent = "Buku tersedia (R): Pilih buku";
         bookAvailability.className = "";
-
         return;
     }
 
-    // Menentukan nilai Boolean R
     const R = selectedBook.stock > 0;
 
     if (R) {
-
-        bookAvailability.textContent =
-            "Buku tersedia (R): True (1)";
-
+        bookAvailability.textContent = "Buku tersedia (R): True (1)";
         bookAvailability.className = "ready";
-
     } else {
-
-        bookAvailability.textContent =
-            "Buku tersedia (R): False (0)";
-
+        bookAvailability.textContent = "Buku tersedia (R): False (0)";
         bookAvailability.className = "unavailable";
     }
 }
 
-// Memperbarui kondisi R ketika buku dipilih
-bookSelect.addEventListener(
-    "change",
-    updateBookAvailability
-);
+memberName.addEventListener("input", updateNameAvailability);
+bookSelect.addEventListener("change", updateBookAvailability);
 
 
-/* =========================================
-   8. IMPLEMENTASI LOGIKA BOOLEAN
-========================================= */
+/* 9. IMPLEMENTASI LOGIKA BOOLEAN
+      K = P ∧ R ∧ ((Q ∧ S) ∨ I)*/
 
 function validasiPeminjaman(data) {
-
-    // Mendefinisikan empat proposisi Boolean
-    const P = data.anggotaTerdaftar;
+    const P = data.namaPeminjam;
     const Q = data.anggotaAktif;
     const R = data.bukuTersedia;
     const S = data.tidakTerlambat;
+    const I = data.izinPustakawan;
 
-    // Menggunakan operator AND
-    const K = P && Q && R && S;
+    // Menggunakan operator AND (&&) dan OR (||)
+    const K = P && R && ((Q && S) || I);
 
-    // Menampung alasan penolakan
     const alasan = [];
 
     if (!P) {
-        alasan.push("Anggota belum terdaftar.");
-    }
-
-    if (!Q) {
-        alasan.push("Anggota tidak aktif.");
+        alasan.push("Nama peminjam belum diisi (P = 0).");
     }
 
     if (!R) {
-        alasan.push("Stok buku tidak tersedia.");
+        alasan.push("Stok buku tidak tersedia (R = 0).");
     }
 
-    if (!S) {
-        alasan.push("Anggota memiliki keterlambatan.");
+    if (!((Q && S) || I)) {
+        if (!Q) {
+            alasan.push("Anggota tidak aktif (Q = 0) dan tanpa izin pustakawan (I = 0).");
+        }
+        if (!S) {
+            alasan.push("Memiliki keterlambatan (S = 0) dan tanpa izin pustakawan (I = 0).");
+        }
     }
 
-    // Mengembalikan hasil validasi
     return {
         berhasil: K,
-
-        proposisi: {
-            P: P,
-            Q: Q,
-            R: R,
-            S: S
-        },
-
+        proposisi: { P, Q, R, S, I },
         alasan: alasan
     };
 }
 
 
-/* =========================================
-   9. MENAMPILKAN HASIL BOOLEAN
-========================================= */
+/*10. MENAMPILKAN HASIL BOOLEAN*/
 
 function showResult(result) {
+    const { P, Q, R, S, I } = result.proposisi;
 
-    const { P, Q, R, S } = result.proposisi;
-
-    // Mengubah Boolean menjadi 1 dan 0
-    const nilai = value => value
-        ? "1 (True)"
-        : "0 (False)";
+    const nilai = value => (value ? "1 (True)" : "0 (False)");
 
     const detail = `
         <strong>Hasil Pemeriksaan Boolean</strong><br><br>
 
-        P = Anggota terdaftar: ${nilai(P)}<br>
+        P = Nama peminjam diisi: ${nilai(P)}<br>
         Q = Anggota aktif: ${nilai(Q)}<br>
         R = Buku tersedia: ${nilai(R)}<br>
-        S = Tidak memiliki keterlambatan: ${nilai(S)}<br><br>
+        S = Tidak memiliki keterlambatan: ${nilai(S)}<br>
+        I = Izin pustakawan: ${nilai(I)}<br><br>
 
-        <strong>K = P ∧ Q ∧ R ∧ S</strong><br>
+        <strong>K = P ∧ R ∧ ((Q ∧ S) ∨ I)</strong><br>
     `;
 
     if (result.berhasil) {
-
         resultMessage.className = "result-success";
-
         resultMessage.innerHTML =
             detail +
             "<br><strong>Hasil: 1 (True)</strong>" +
             "<br>Peminjaman berhasil disetujui.";
-
     } else {
-
         resultMessage.className = "result-error";
-
         resultMessage.innerHTML =
             detail +
             "<br><strong>Hasil: 0 (False)</strong>" +
@@ -365,48 +330,50 @@ function showResult(result) {
 }
 
 
-/* =========================================
-   10. PROSES PEMINJAMAN
-========================================= */
+/*11. PROSES PEMINJAMAN*/
 
 borrowForm.addEventListener("submit", function(event) {
-
     event.preventDefault();
 
     const name = memberName.value.trim();
 
-    // Mencari buku yang dipilih
     const selectedBook = books.find(
         book => book.id === Number(bookSelect.value)
     );
 
-    // Memeriksa kelengkapan data
     if (!name || !selectedBook) {
+        memberName.focus();
+        return;
+    }
 
-        alert(
-            "Silakan isi nama dan pilih buku terlebih dahulu."
-        );
+    // Mencegah peminjaman ganda buku yang sama jika masih dipinjam
+    const sedangDipinjam = transactions.some(
+        item =>
+            item.memberName.toLowerCase() === name.toLowerCase() &&
+            item.bookId === selectedBook.id &&
+            item.status === "Dipinjam"
+    );
 
+    if (sedangDipinjam) {
+        resultMessage.className = "result-error";
+        resultMessage.innerHTML = `
+            <strong>Peminjaman Ditolak</strong><br>
+            Peminjam <strong>${name}</strong> masih meminjam buku <strong>"${selectedBook.title}"</strong> dan belum mengembalikannya.
+        `;
         return;
     }
 
     // Menjalankan validasi Boolean
     const result = validasiPeminjaman({
-
-        anggotaTerdaftar: registered.checked,
-
+        namaPeminjam: name.length > 0,
         anggotaAktif: active.checked,
-
         bukuTersedia: selectedBook.stock > 0,
-
-        tidakTerlambat: noOverdue.checked
-
+        tidakTerlambat: noOverdue.checked,
+        izinPustakawan: librarianPermit.checked
     });
 
-    // Menampilkan hasil pemeriksaan
     showResult(result);
 
-    // Menghentikan proses jika Boolean False
     if (!result.berhasil) {
         return;
     }
@@ -414,53 +381,33 @@ borrowForm.addEventListener("submit", function(event) {
     // Mengurangi stok buku
     selectedBook.stock--;
 
-    // Membuat data transaksi
+    // Membuat data transaksi dengan ID unik
     const transaction = {
-
-        id: Date.now(),
-
+        id: `${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         memberName: name,
-
         bookId: selectedBook.id,
-
         bookTitle: selectedBook.title,
-
         date: new Date().toLocaleDateString("id-ID"),
-
         status: "Dipinjam"
-
     };
 
-    // Menambahkan transaksi
     transactions.push(transaction);
 
-    // Menyimpan perubahan
     saveData();
-
-    // Memperbarui tampilan
     updateDisplay();
 
-    // Mengosongkan formulir
     borrowForm.reset();
-
-    // Memperbarui indikator stok
+    updateNameAvailability();
     updateBookAvailability();
-
-    alert("Peminjaman berhasil dilakukan!");
 });
 
 
-/* =========================================
-   11. MENAMPILKAN RIWAYAT TRANSAKSI
-========================================= */
+/*12. MENAMPILKAN RIWAYAT TRANSAKSI*/
 
 function renderTransactions() {
-
     transactionTable.replaceChildren();
 
-    // Jika belum ada transaksi
     if (transactions.length === 0) {
-
         const row = document.createElement("tr");
         const cell = document.createElement("td");
 
@@ -470,13 +417,10 @@ function renderTransactions() {
 
         row.appendChild(cell);
         transactionTable.appendChild(row);
-
         return;
     }
 
-    // Menampilkan seluruh transaksi
     transactions.forEach((transaction, index) => {
-
         const row = document.createElement("tr");
 
         const values = [
@@ -487,17 +431,12 @@ function renderTransactions() {
         ];
 
         values.forEach(value => {
-
             const cell = document.createElement("td");
-
             cell.textContent = value;
-
             row.appendChild(cell);
         });
 
-        // Kolom status
         const statusCell = document.createElement("td");
-
         const badge = document.createElement("span");
 
         badge.className =
@@ -506,115 +445,76 @@ function renderTransactions() {
                 : "status-badge status-available";
 
         badge.textContent = transaction.status;
-
         statusCell.appendChild(badge);
         row.appendChild(statusCell);
 
-        // Kolom aksi
         const actionCell = document.createElement("td");
 
         if (transaction.status === "Dipinjam") {
-
-            const returnButton =
-                document.createElement("button");
-
+            const returnButton = document.createElement("button");
             returnButton.textContent = "Kembalikan";
-
             returnButton.className = "btn-return";
-
             returnButton.dataset.id = transaction.id;
-
             actionCell.appendChild(returnButton);
-
         } else {
-
-            actionCell.textContent = "-";
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "Hapus";
+            deleteButton.className = "btn-delete";
+            deleteButton.dataset.id = transaction.id;
+            actionCell.appendChild(deleteButton);
         }
 
         row.appendChild(actionCell);
-
         transactionTable.appendChild(row);
     });
 }
 
 
-/* =========================================
-   12. PROSES PENGEMBALIAN BUKU
-========================================= */
+/*13. PROSES PENGEMBALIAN & HAPUS RIWAYAT*/
 
 transactionTable.addEventListener("click", function(event) {
+    // Aksi 1: Kembalikan Buku
+    const returnButton = event.target.closest(".btn-return");
+    if (returnButton) {
+        const transactionId = returnButton.dataset.id;
+        const transaction = transactions.find(item => item.id === transactionId);
 
-    const button = event.target.closest(".btn-return");
+        if (!transaction || transaction.status !== "Dipinjam") {
+            return;
+        }
 
-    if (!button) {
+        const selectedBook = books.find(book => book.id === transaction.bookId);
+        if (selectedBook) {
+            selectedBook.stock++;
+        }
+
+        transaction.status = "Dikembalikan";
+
+        saveData();
+        updateDisplay();
         return;
     }
 
-    // Mengambil ID transaksi
-    const transactionId = Number(button.dataset.id);
+    // Aksi 2: Hapus dari tampilan riwayat setelah dikembalikan
+    const deleteButton = event.target.closest(".btn-delete");
+    if (deleteButton) {
+        const transactionId = deleteButton.dataset.id;
+        transactions = transactions.filter(item => item.id !== transactionId);
 
-    // Mencari transaksi
-    const transaction = transactions.find(
-        item => item.id === transactionId
-    );
-
-    if (
-        !transaction ||
-        transaction.status !== "Dipinjam"
-    ) {
-        return;
+        saveData();
+        updateDisplay();
     }
-
-    // Mencari data buku
-    const selectedBook = books.find(
-        book => book.id === transaction.bookId
-    );
-
-    if (!selectedBook) {
-
-        alert("Data buku tidak ditemukan.");
-
-        return;
-    }
-
-    // Mengubah status transaksi
-    transaction.status = "Dikembalikan";
-
-    // Mengembalikan stok buku
-    selectedBook.stock++;
-
-    // Menyimpan perubahan
-    saveData();
-
-    // Memperbarui tampilan
-    updateDisplay();
-
-    alert("Buku berhasil dikembalikan!");
 });
 
 
-/* =========================================
-   13. MEMPERBARUI SELURUH TAMPILAN
-========================================= */
+/*14. MENJALANKAN APLIKASI*/
+
+updateDisplay();
+updateNameAvailability();
 
 function updateDisplay() {
-
     renderDashboard();
-
     renderBooks();
-
     renderBookOptions();
-
     renderTransactions();
 }
-
-
-/* =========================================
-   14. MENJALANKAN APLIKASI
-========================================= */
-
-// Menyimpan data awal
-saveData();
-
-// Menampilkan aplikasi
-updateDisplay();

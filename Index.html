@@ -1,13 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>LIHZA - Library Management System</title>
-
-    <link rel="stylesheet" href="Style.css">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -26,7 +23,10 @@
         </nav>
 
         <div class="sidebar-footer">
-            <p>LIHZA System v1.0</p>
+            <button type="button" id="resetBtn" class="btn-reset">
+                Reset Data
+            </button>
+            <p>LIHZA System v1.1</p>
         </div>
     </aside>
 
@@ -109,11 +109,11 @@
             <form id="borrowForm">
 
                 <div class="form-group">
-                    <label for="memberName">Nama Anggota</label>
+                    <label for="memberName">Nama Peminjam</label>
                     <input
                         type="text"
                         id="memberName"
-                        placeholder="Masukkan nama anggota"
+                        placeholder="Masukkan nama peminjam"
                         required
                     >
                 </div>
@@ -128,18 +128,17 @@
                 <!-- VALIDASI BOOLEAN -->
                 <div class="boolean-section">
                     <h3>Validasi Logika Boolean</h3>
-
                     <p>
-                        Sistem memeriksa empat kondisi
-                        sebelum menyetujui peminjaman.
+                        Sistem memeriksa kondisi wajib (<strong>P</strong> dan <strong>R</strong>)
+                        serta syarat kelayakan (<strong>Q ∧ S</strong> atau <strong>I</strong>).
                     </p>
 
                     <div class="condition-grid">
-
-                        <label class="condition-item">
-                            <input type="checkbox" id="registered">
-                            <span>Anggota terdaftar (P)</span>
-                        </label>
+                        <div class="condition-item">
+                            <span id="nameAvailability">
+                                Nama peminjam (P): False (0)
+                            </span>
+                        </div>
 
                         <label class="condition-item">
                             <input type="checkbox" id="active">
@@ -157,10 +156,14 @@
                             <span>Tidak memiliki keterlambatan (S)</span>
                         </label>
 
+                        <label class="condition-item special-item">
+                            <input type="checkbox" id="librarianPermit">
+                            <span>Izin Khusus pustakawan (I)</span>
+                        </label>
                     </div>
 
                     <div class="formula">
-                        K = P ∧ Q ∧ R ∧ S
+                        K = P ∧ R ∧ ((Q ∧ S) ∨ I)
                     </div>
                 </div>
 
@@ -185,7 +188,7 @@
                     <thead>
                         <tr>
                             <th>No</th>
-                            <th>Nama Anggota</th>
+                            <th>Nama Peminjam</th>
                             <th>Judul Buku</th>
                             <th>Tanggal</th>
                             <th>Status</th>
@@ -201,11 +204,11 @@
         <!-- FOOTER -->
         <footer class="footer">
             <p>© 2026 LIHZA - Library Management System</p>
-            <p>Implementasi Logika Boolean</p>
+            <p>Implementasi Logika Boolean (Andhika Ihza Nurfadillah)</p>
         </footer>
 
     </main>
 
-    <script src="Script.js"></script>
+    <script src="script.js"></script>
 </body>
 </html>
